@@ -86,6 +86,18 @@ Es muss `{"ok": true, "model": "gemma3:4b"}` erscheinen.
 4. **Übernehmen** ersetzt den Text im Feld. **Vorlesen** liest ihn noch einmal vor.
 5. Gesendet wird nie automatisch. Das machst du selbst in der App.
 
+## Eingehende Nachrichten vorlesen lassen (optional)
+
+Henri hilft beim Schreiben. Empfangene Nachrichten liest **Androids „Auswählen zum Sprechen“** vor, in jeder App, auch in WhatsApp.
+Das ist eine Funktion von Google, keine von Henri.
+
+1. Im Play Store die App **Android-Bedienungshilfen** (Google LLC) installieren oder aktualisieren.
+2. **Einstellungen → Bedienungshilfen → Installierte Apps → Auswählen zum Sprechen** öffnen, einschalten und die Berechtigung bestätigen.
+3. Unten in der Ecke erscheint ein kleines **Männchen** als Startknopf.
+4. Benutzen: das Männchen antippen, dann die Nachricht antippen. Sie wird vorgelesen. Für die nächste Nachricht das Männchen neu antippen.
+
+Die Menünamen weichen je nach Handy und Android-Version ab. Eine eigene Vorlese-Taste in Henri ist für später geplant.
+
 ## Bessere Wortvorschläge (optional)
 
 Tippt man im Vorschlag ein Wort an (gelb) und noch einmal, schlägt der Server ein anderes Wort vor.

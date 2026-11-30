@@ -31,6 +31,10 @@ und **liest ihn vor**. Gesendet wird nie automatisch: Die Entscheidung bleibt be
 Die Tastatur ist ein ganz normales Eingabemethoden-Modul. Sie arbeitet deshalb in **WhatsApp, Signal, SMS,
 E-Mail und jeder anderen App**, ohne Zugriff auf die Messenger selbst.
 
+Henri deckt das **Schreiben** ab. Für das **Lesen** empfangener Nachrichten lässt sich Androids eigene Vorlesefunktion
+dazunehmen (optional, siehe [Eingehende Nachrichten vorlesen](#-eingehende-nachrichten-vorlesen-optional)). Zusammen ergibt das
+Schreiben und Lesen in jeder App, mit Bordmitteln von Android und der Henri-Tastatur.
+
 ## 📱 So sieht es aus
 
 <div align="center">
@@ -63,6 +67,23 @@ flowchart LR
     B -. "optional" .-> D["☁️ Groq · Mistral · Gemini<br/>OpenRouter · eigener Dienst"]
     B -- "korrigierter Vorschlag" --> A
 ```
+
+## 👂 Eingehende Nachrichten vorlesen (optional)
+
+Die Henri-Tastatur hilft beim Schreiben. Empfangene Nachrichten liest **Androids „Auswählen zum Sprechen“** vor. Das ist eine Funktion
+von Google (in der App „Android-Bedienungshilfen“), keine von Henri. Sie wirkt in **jeder App, auch in WhatsApp**, und lässt sich ohne
+Henri nutzen. Zusammen mit der Tastatur hat man so beides ohne zusätzlichen Aufwand.
+
+**Einmal einrichten (ca. 2 Minuten):**
+1. Im Play Store die App **Android-Bedienungshilfen** (Google LLC) installieren oder aktualisieren.
+2. **Einstellungen → Bedienungshilfen → Installierte Apps → Auswählen zum Sprechen** öffnen, einschalten und die Berechtigung bestätigen.
+3. Unten in der Ecke erscheint ein **kleines Männchen**. Das ist der Startknopf.
+
+**Benutzen:** Das Männchen antippen, dann die **Nachricht antippen**, die man hören möchte. Sie wird vorgelesen. Für die nächste Nachricht
+das Männchen noch einmal antippen.
+
+Die Menünamen weichen je nach Handy und Android-Version etwas ab (bei Samsung zum Beispiel unter „Installierte Apps“ in den Bedienungshilfen).
+Eine eigene Vorlese-Taste direkt in Henri ist für später geplant (siehe unten).
 
 ## 🖥️ Steuerung am Rechner
 
@@ -132,6 +153,10 @@ Die aufklappbare Karte **Für Einrichter: Aussehen und Bedienung** stellt ein:
 - **Vibration beim Tippen** (Standard: an) mit einstellbarer Stärke (leicht, kräftig, sehr kräftig)
 - **Ansage „Ich überarbeite deinen Text“** beim Verbessern (Standard: an)
 - **Knöpfe erst markieren, dann tippen** (Standard: an): ✏️ 🔊 ✅ werden beim ersten Tippen markiert (dicker, leuchtender Rand in einer zum Farbschema passenden Farbe, der Knopf wird dunkel; im hellen Schema weiß) und erst beim zweiten Tippen ausgeführt. Das hilft bei Parallaxe und Zittern, weil man sieht, welchen Knopf man erwischt hat. Läuft das Vorlesen, stoppt ein einziges Tippen es sofort.
+- **Auch alle anderen Tasten erst markieren** (Standard: aus): Buchstaben, Zeichen und Sondertasten werden dann ebenfalls erst beim zweiten Tippen ausgeführt. Zweimal Löschen und gedrückt halten löscht fortlaufend.
+- **Tipphilfe bei Sehversatz** (Standard: aus, eigene Karte in der App): Für Menschen, die regelmäßig neben die Taste tippen, etwa durch Parallaxe. Die Tasten bleiben sichtbar, wo sie sind; verschoben wird nur, wo ein Tipp zählt. Das gilt auch für ✏️ 🔊 ✅. Damit Randtasten erreichbar bleiben, rückt die Tastatur bei Bedarf etwas vom Rand ab.
+  - **Fest:** ein Regler für links/rechts, einer für höher/tiefer (bis 8 mm, in halben Millimetern; die mm sind Näherungswerte). Eine maßstabsgetreue Vorschau zeigt, wohin verschoben wird.
+  - **Kalibriert:** Die Person tippt nacheinander auf markierte Tasten (28 zum Messen, 10 andere zur Probe). Daraus wird ein Versatz berechnet, der sich über die Tastatur gleichmäßig ändern darf; einzelne Ausreißer zählen kaum. Gespeichert wird erst auf Wunsch, nur auf dem Handy. Gilt im Hochformat. Ob die Hilfe im Alltag nützt, muss sich beim Ausprobieren mit der Person zeigen.
 
 Standard ist das ursprüngliche Aussehen. Änderungen gelten, sobald die Tastatur wieder geöffnet wird.
 
@@ -183,7 +208,7 @@ Mehr dazu in [tests/README.md](tests/README.md).
 
 ## 🗺️ Geplant
 
-- [ ] Vorlesen eingehender Nachrichten (Benachrichtigungen/Bedienungshilfe)
+- [ ] Vorlesen eingehender Nachrichten direkt in Henri (bis dahin: Androids „Auswählen zum Sprechen“, siehe oben)
 - [ ] Spracheingabe
 
 ## 📄 Lizenz

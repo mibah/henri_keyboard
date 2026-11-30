@@ -58,7 +58,7 @@ class KeyboardService : InputMethodService() {
     private var afterAnnouncement: (() -> Unit)? = null
     private val announceTimeout = Runnable { finishAnnouncement() }
 
-    // Die drei KI-Knöpfe: erst antippen markiert (Rand), nochmal antippen führt aus
+    // Die drei KI-Knöpfe und (wenn eingeschaltet) alle Tasten: erst antippen markiert (Rand), nochmal antippen führt aus
     private var armedButton: TextView? = null
     private val disarmTimeout = Runnable { disarm() }
 
@@ -76,6 +76,8 @@ class KeyboardService : InputMethodService() {
     private lateinit var aiBar: LinearLayout
     private lateinit var applyButton: TextView
     private lateinit var keysContainer: LinearLayout
+    private lateinit var touchArea: TouchArea
+    private var touchModel: TouchModel? = null // Tipphilfe bei Sehversatz; null = aus
 
     private var shift = false
     private var symbols = false
@@ -111,6 +113,7 @@ class KeyboardService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         look = Look.load(this)
+        touchModel = TouchSettings.active(this)
         initTts()
         initFeedback()
     }
@@ -227,6 +230,9 @@ class KeyboardService : InputMethodService() {
         hintRow.addView(scrollHint, LinearLayout.LayoutParams(-2, -2))
         root.addView(hintRow, LinearLayout.LayoutParams(-1, -2))
 
+        touchArea = TouchArea(this).apply { model = touchModel }
+        root.addView(touchArea, LinearLayout.LayoutParams(-1, -2))
+
         aiBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         aiBar.addView(bigButton(ICON_IMPROVE, "Verbessern", look.btnImprove) { improve() }, weighted(1.2f))
         // Läuft gerade das Vorlesen, hält ein einziges Tippen es sofort an (kein zweites Tippen nötig).
@@ -234,10 +240,10 @@ class KeyboardService : InputMethodService() {
         aiBar.addView(speakButton, weighted(1f))
         applyButton = bigButton(ICON_APPLY, "Übernehmen", look.btnApply) { applySuggestion() }
         aiBar.addView(applyButton, weighted(1.2f))
-        root.addView(aiBar, LinearLayout.LayoutParams(-1, dp(56)))
+        touchArea.addView(aiBar, LinearLayout.LayoutParams(-1, dp(KeyLayout.AI_BAR_DP)))
 
         keysContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(keysContainer, LinearLayout.LayoutParams(-1, -2))
+        touchArea.addView(keysContainer, LinearLayout.LayoutParams(-1, -2))
         buildKeys()
         refreshApplyButton()
         return root
@@ -247,8 +253,10 @@ class KeyboardService : InputMethodService() {
         super.onStartInputView(info, restarting)
         // Wurde in der App etwas am Aussehen geändert, die Tastatur damit neu aufbauen.
         val fresh = Look.load(this)
-        if (fresh != look) {
+        val freshTouch = TouchSettings.active(this)
+        if (fresh != look || freshTouch != touchModel) {
             look = fresh
+            touchModel = freshTouch
             tts?.setSpeechRate(look.speechRate)
             setInputView(onCreateInputView())
         }
@@ -758,11 +766,7 @@ class KeyboardService : InputMethodService() {
 
     // ---------- Tasten ----------
 
-    private val rowsLetters = listOf(
-        listOf("q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "ü"),
-        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l", "ö", "ä"),
-        listOf("y", "x", "c", "v", "b", "n", "m", "ß")
-    )
+    private val rowsLetters = KeyLayout.letters
     private val rowsSymbols = listOf(
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
         listOf("@", "#", "€", "%", "&", "*", "-", "+", "(", ")"),
@@ -770,6 +774,8 @@ class KeyboardService : InputMethodService() {
     )
 
     private fun buildKeys() {
+        // Eine markierte Taste wird gleich ersetzt; ein markierter KI-Knopf bleibt markiert.
+        if (armedButton?.let { it.parent !== aiBar } == true) disarm()
         keysContainer.removeAllViews()
         letterKeys.clear()
         val rows = if (symbols) rowsSymbols else rowsLetters
@@ -777,24 +783,24 @@ class KeyboardService : InputMethodService() {
         keysContainer.addView(keyRow(rows[1]))
 
         val row3 = row()
-        if (!symbols) row3.addView(actionKey("⇧", 1.4f, if (shift) look.shiftOn else keyBg) {
+        if (!symbols) row3.addView(actionKey("⇧", KeyLayout.SIDE_WEIGHT, if (shift) look.shiftOn else keyBg) {
             shift = !shift
             applyShiftLabels()
             buildKeys()
         })
         rows[2].forEach { row3.addView(charKey(it, 1f)) }
-        row3.addView(repeatKey("⌫", 1.4f))
+        row3.addView(repeatKey("⌫", KeyLayout.SIDE_WEIGHT))
         keysContainer.addView(row3)
 
         val row4 = row()
-        row4.addView(actionKey(if (symbols) "ABC" else "123", 1.4f, keyBg) {
+        row4.addView(actionKey(if (symbols) "ABC" else "123", KeyLayout.SIDE_WEIGHT, keyBg) {
             symbols = !symbols
             buildKeys()
         })
         row4.addView(charKey(",", 1f))
-        row4.addView(actionKey("Leerzeichen", 4.5f, keyBg) { typeText(" ") })
+        row4.addView(actionKey("Leerzeichen", KeyLayout.SPACE_WEIGHT, keyBg) { typeText(" ") })
         row4.addView(charKey(".", 1f))
-        row4.addView(actionKey("↵", 1.4f, specialBg) { pressEnter() })
+        row4.addView(actionKey("↵", KeyLayout.SIDE_WEIGHT, specialBg) { pressEnter() })
         keysContainer.addView(row4)
         applyShiftLabels()
     }
@@ -816,12 +822,13 @@ class KeyboardService : InputMethodService() {
         if (isLetter) letterKeys.add(k to label)
         k.setOnTouchListener { v, e ->
             if (e.action == MotionEvent.ACTION_DOWN) {
+                if (onlyMarks(v as TextView)) return@setOnTouchListener true
                 disarm()
                 feedback(v)
                 typeText(if (isLetter && shift) label.uppercase() else label)
                 showPress(v as TextView)
             } else if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) {
-                hidePress(v as TextView)
+                if (v !== armedButton) hidePress(v as TextView)
             }
             true
         }
@@ -832,12 +839,13 @@ class KeyboardService : InputMethodService() {
         val k = keyView(label, weight, color)
         k.setOnTouchListener { v, e ->
             if (e.action == MotionEvent.ACTION_DOWN) {
+                if (onlyMarks(v as TextView)) return@setOnTouchListener true
                 disarm()
                 feedback(v, PITCH_ACTION)
                 showPress(v as TextView)
                 onTap()
             } else if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) {
-                hidePress(v as TextView)
+                if (v !== armedButton) hidePress(v as TextView)
             }
             true
         }
@@ -857,6 +865,7 @@ class KeyboardService : InputMethodService() {
         k.setOnTouchListener { v, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    if (onlyMarks(v as TextView)) return@setOnTouchListener true
                     disarm()
                     feedback(v, PITCH_ACTION)
                     showPress(v as TextView)
@@ -864,9 +873,11 @@ class KeyboardService : InputMethodService() {
                     main.postDelayed(repeater, 400)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    hidePress(v as TextView)
                     main.removeCallbacks(repeater)
-                    updateShiftFromCaps()
+                    if (v !== armedButton) { // nur markiert: nichts wurde gelöscht, Tasten nicht neu aufbauen
+                        hidePress(v as TextView)
+                        updateShiftFromCaps()
+                    }
                 }
             }
             true
@@ -932,6 +943,18 @@ class KeyboardService : InputMethodService() {
     // ---------- Erst markieren, dann ausführen ----------
 
     /**
+     * Für alle Tasten außer den KI-Knöpfen, nur wenn in der App eingeschaltet: Das erste Tippen markiert
+     * die Taste (true = noch nichts ausführen), das zweite Tippen auf dieselbe Taste führt sie aus.
+     */
+    private fun onlyMarks(key: TextView): Boolean {
+        if (!look.confirmKeys || armedButton === key) return false
+        feedback(key, PITCH_SELECT)
+        arm(key)
+        key.setTextColor(Look.onColor(look.selectFill)) // lesbar auf der Füllung der Markierung
+        return true
+    }
+
+    /**
      * Markiert einen Knopf: dicker leuchtender Rand in der Farbe des Farbschemas und dunkle Füllung (im hellen
      * Schema weiß). So hebt sich der Rand von Hintergrund und Füllung gleichermaßen ab, bei jedem Knopf.
      * Nach [ARM_MS] ohne zweites Tippen ist die Markierung wieder weg.
@@ -952,6 +975,7 @@ class KeyboardService : InputMethodService() {
         armedButton = null
         val shape = button.background as? GradientDrawable ?: return
         shape.setColor(button.tag as? Int ?: look.btnSpeak) // die eigentliche Farbe des Knopfs steht im Tag
+        if (button.parent !== aiBar) button.setTextColor(look.textOnKey(button.tag as? Int ?: keyBg))
         if (look.keyStroke != 0) shape.setStroke(dp(2), look.keyStroke) else shape.setStroke(0, 0)
     }
 

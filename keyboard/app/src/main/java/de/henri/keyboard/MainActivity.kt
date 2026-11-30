@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private lateinit var connTitle: TextView
     private lateinit var connSub: TextView
     private lateinit var connButton: Button
+    private var touchContent: LinearLayout? = null // Inhalt der Karte „Tipphilfe“
 
     private val poll = object : Runnable {
         override fun run() {
@@ -151,6 +152,9 @@ class MainActivity : Activity() {
         // ---- Für Einrichter: Aussehen und Bedienung (aufklappbar) ----
         col.addView(buildLookCard())
 
+        // ---- Für Einrichter: Tipphilfe bei Sehversatz (aufklappbar) ----
+        col.addView(buildTouchCard())
+
         // ---- Ausprobieren ----
         val tryout = card()
         tryout.addView(label("4  AUSPROBIEREN"))
@@ -185,6 +189,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         main.post(poll)
+        // Nach der Kalibrierung zurück: Karte mit dem neuen Stand zeigen.
+        touchContent?.takeIf { it.visibility == View.VISIBLE }?.let { renderTouch(it) }
     }
 
     override fun onPause() {
@@ -316,6 +322,8 @@ class MainActivity : Activity() {
         })
         box.addView(section("KNÖPFE ✏️ 🔊 ✅"))
         box.addView(option("Erst markieren, dann nochmal tippen (verhindert Vertippen)", Look.confirmTap(this)) { Look.setConfirmTap(this, it) })
+        box.addView(section("ALLE ANDEREN TASTEN"))
+        box.addView(option("Auch hier erst markieren, dann nochmal tippen", Look.confirmKeys(this)) { Look.setConfirmKeys(this, it) })
 
         box.addView(body("Die Änderungen gelten, sobald die Tastatur das nächste Mal geöffnet wird. Zum Ausprobieren unten in das Testfeld tippen.").apply {
             setPadding(0, dp(16), 0, 0)
@@ -324,6 +332,156 @@ class MainActivity : Activity() {
             Look.reset(this)
             renderLook(box)
         })
+    }
+
+    // ---- Tipphilfe bei Sehversatz (für Einrichter, aufklappbar) ----
+
+    private fun buildTouchCard(): LinearLayout {
+        val card = card()
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+        }
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(label("FÜR EINRICHTER"))
+        titles.addView(text("Tipphilfe bei Sehversatz", 20f, cText, bold = true))
+        titles.addView(text("Wenn jemand regelmäßig neben die Taste tippt", 15f, cMuted))
+        val arrow = text("▾", 26f, cMuted)
+        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(arrow)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        touchContent = content
+        header.setOnClickListener {
+            val open = content.visibility != View.VISIBLE
+            content.visibility = if (open) View.VISIBLE else View.GONE
+            arrow.text = if (open) "▴" else "▾"
+            if (open) renderTouch(content)
+        }
+        card.addView(header)
+        card.addView(content)
+        return card
+    }
+
+    private fun renderTouch(box: LinearLayout) {
+        box.removeAllViews()
+        val mode = TouchSettings.mode(this)
+        box.addView(body("Die Tasten bleiben sichtbar, wo sie sind. Verschoben wird nur, wo ein Tipp zählt.").apply {
+            setPadding(0, dp(14), 0, dp(10))
+        })
+        box.addView(chips(listOf("Aus", "Fest", "Kalibriert"), mode) {
+            TouchSettings.setMode(this, it)
+            renderTouch(box)
+        })
+        when (mode) {
+            TouchSettings.FIXED -> renderFixed(box)
+            TouchSettings.CALIBRATED -> renderCalibrated(box)
+        }
+        if (mode != TouchSettings.OFF) {
+            box.addView(body("Gestrichelte Kästchen und Punkte: dort wird getippt. Gilt für alle Tasten und die Knöpfe ✏️ 🔊 ✅. " +
+                "Damit Randtasten erreichbar bleiben, rückt die Tastatur bei Bedarf etwas vom Rand ab.").apply {
+                setPadding(0, dp(14), 0, 0)
+            })
+        }
+    }
+
+    private fun renderFixed(box: LinearLayout) {
+        val preview = OffsetPreview(this, Look.load(this))
+        val sentence = text("", 17f, cText, bold = true).apply { setPadding(0, dp(12), 0, dp(4)) }
+        lateinit var sliderX: AxisSlider
+        lateinit var sliderY: AxisSlider
+        fun show() {
+            val model = TouchSettings.fixedModel(this)
+            sliderX.value = TouchSettings.stepX(this)
+            sliderY.value = TouchSettings.stepY(this)
+            preview.model = model
+            sentence.text = "Die Person tippt: " + CalibrationActivity.words(model.x.base, model.y.base)
+            sliderX.contentDescription = "Versatz links oder rechts. " + sentence.text
+            sliderY.contentDescription = "Versatz höher oder tiefer. " + sentence.text
+        }
+        fun set(x: Int, y: Int) {
+            val limit = TouchSettings.MAX_STEPS
+            TouchSettings.setSteps(this, x.coerceIn(-limit, limit), y.coerceIn(-limit, limit))
+            show()
+        }
+        sliderX = AxisSlider(this, false, TouchSettings.MAX_STEPS, cGreen) { set(it, TouchSettings.stepY(this)) }
+        sliderY = AxisSlider(this, true, TouchSettings.MAX_STEPS, cGreen) { set(TouchSettings.stepX(this), it) }
+
+        box.addView(sentence)
+        // Vorschau mit senkrechtem Regler rechts daneben und waagerechtem Regler darunter
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        top.addView(preview, LinearLayout.LayoutParams(0, -2, 1f))
+        val side = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        side.addView(text("höher", 12f, cMuted))
+        side.addView(sliderY, LinearLayout.LayoutParams(-1, 0, 1f))
+        side.addView(text("tiefer", 12f, cMuted))
+        top.addView(side, LinearLayout.LayoutParams(dp(48), -1))
+        box.addView(top)
+        box.addView(sliderX, LinearLayout.LayoutParams(-1, dp(48)).apply { rightMargin = dp(48) })
+        val ends = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        ends.addView(text("links", 12f, cMuted), LinearLayout.LayoutParams(0, -2, 1f))
+        ends.addView(text("rechts", 12f, cMuted))
+        box.addView(ends, LinearLayout.LayoutParams(-1, -2).apply { rightMargin = dp(48) })
+
+        // Feineinstellung in halben Millimetern, auch ohne ruhige Hand
+        val steps = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(Triple("◀", -1, 0), Triple("▶", 1, 0), Triple("▲", 0, -1), Triple("▼", 0, 1)).forEachIndexed { i, (icon, x, y) ->
+            val names = listOf("Weiter links", "Weiter rechts", "Höher", "Tiefer")
+            steps.addView(button(icon, Color.rgb(38, 48, 63), cText) {
+                set(TouchSettings.stepX(this) + x, TouchSettings.stepY(this) + y)
+            }.apply { contentDescription = names[i] }, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                topMargin = dp(12)
+                if (i > 0) leftMargin = dp(8)
+            })
+        }
+        box.addView(steps)
+        box.addView(button("Auf 0 setzen", Color.rgb(38, 48, 63), cText) { set(0, 0) })
+        show()
+    }
+
+    private fun renderCalibrated(box: LinearLayout) {
+        val model = TouchSettings.calibration(this)
+        val look = Look.load(this)
+        if (model == null) {
+            box.addView(body("Noch nicht kalibriert, deshalb wirkt noch keine Tipphilfe. Die Person tippt selbst: " +
+                "28 markierte Tasten messen, dann 10 zur Probe. Dauert wenige Minuten.").apply { setPadding(0, dp(14), 0, 0) })
+        } else {
+            box.addView(body(CalibrationActivity.describe(model)).apply {
+                setTextColor(cText)
+                setPadding(0, dp(14), 0, 0)
+            })
+            box.addView(OffsetPreview(this, look).apply { this.model = model })
+            val height = TouchSettings.calibratedKeyHeight(this)
+            if (height != 0 && height != look.keyHeightDp) {
+                box.addView(body("Die Höhe der Tasten wurde seit der Kalibrierung geändert. Bitte neu kalibrieren.").apply {
+                    setTextColor(cAmber)
+                })
+            }
+            box.addView(body("Die Kalibrierung gilt im Hochformat.").apply { setPadding(0, dp(8), 0, 0) })
+        }
+        box.addView(button(if (model == null) "Kalibrierung starten" else "Neu kalibrieren", cBlue, Color.rgb(6, 18, 33)) {
+            startActivity(Intent(this, CalibrationActivity::class.java))
+        })
+        if (model != null) {
+            var sure = false // erst beim zweiten Tippen wird gelöscht
+            lateinit var delete: Button
+            delete = button("Kalibrierung löschen", Color.rgb(38, 48, 63), cText) {
+                if (sure) {
+                    TouchSettings.deleteCalibration(this)
+                    renderTouch(box)
+                } else {
+                    sure = true
+                    delete.text = "Wirklich löschen? Nochmal tippen"
+                }
+            }
+            box.addView(delete)
+        }
     }
 
     /** Ein Ein/Aus-Schalter mit Text, im Stil der anderen Einstellungen. */

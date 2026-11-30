@@ -11,8 +11,8 @@ android {
         applicationId = "de.henri.keyboard"
         minSdk = 21
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.1"
+        versionCode = 8
+        versionName = "0.6"
     }
 
     compileOptions {
@@ -23,4 +23,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2") // nur für die Tests am Rechner, nicht Teil der App
 }

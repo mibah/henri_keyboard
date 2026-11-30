@@ -50,6 +50,7 @@ data class Look(
     val announce: Boolean,
     val vibrationMs: Long,
     val confirmTap: Boolean,
+    val confirmKeys: Boolean,
 ) {
     val bg get() = palette.bg
     val keyBg get() = palette.keyBg
@@ -88,6 +89,7 @@ data class Look(
         const val K_ANNOUNCE = "announce"
         const val K_VIBE = "vibeStrength"
         const val K_CONFIRM = "confirmTap"
+        const val K_CONFIRM_KEYS = "confirmKeys"
 
         /** Dauer des Vibrierens pro Tastendruck: leicht, kräftig (Standard), sehr kräftig. Ein kurzer Impuls ist langsam getippt kaum zu spüren. */
         val VIBRATION_MS = listOf(40L, 90L, 150L)
@@ -210,6 +212,11 @@ data class Look(
 
         fun setConfirmTap(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_CONFIRM, on).apply()
 
+        /** Dasselbe für alle übrigen Tasten (Buchstaben, Zeichen, Sondertasten). Standard: aus. */
+        fun confirmKeys(c: Context) = prefs(c).getBoolean(K_CONFIRM_KEYS, false)
+
+        fun setConfirmKeys(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_CONFIRM_KEYS, on).apply()
+
         fun reset(c: Context) = prefs(c).edit().clear().apply()
 
         fun load(c: Context): Look {
@@ -226,6 +233,7 @@ data class Look(
                 announce = announce(c),
                 vibrationMs = VIBRATION_MS[level(c, K_VIBE, DEFAULT_VIBE, VIBRATION_MS.lastIndex)],
                 confirmTap = confirmTap(c),
+                confirmKeys = confirmKeys(c),
             )
         }
 
