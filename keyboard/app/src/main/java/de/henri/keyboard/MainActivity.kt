@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -49,6 +50,8 @@ class MainActivity : Activity() {
     private lateinit var connSub: TextView
     private lateinit var connButton: Button
     private var touchContent: LinearLayout? = null // Inhalt der Karte „Tipphilfe“
+    private lateinit var readState: TextView // Karte „Nachrichten vorlesen“
+    private lateinit var readLast: TextView
 
     private val poll = object : Runnable {
         override fun run() {
@@ -155,6 +158,9 @@ class MainActivity : Activity() {
         // ---- Für Einrichter: Tipphilfe bei Sehversatz (aufklappbar) ----
         col.addView(buildTouchCard())
 
+        // ---- Nachrichten vorlesen ----
+        col.addView(buildReadAloudCard())
+
         // ---- Ausprobieren ----
         val tryout = card()
         tryout.addView(label("4  AUSPROBIEREN"))
@@ -190,6 +196,7 @@ class MainActivity : Activity() {
         super.onResume()
         main.post(poll)
         // Nach der Kalibrierung zurück: Karte mit dem neuen Stand zeigen.
+        refreshReadAloud()
         touchContent?.takeIf { it.visibility == View.VISIBLE }?.let { renderTouch(it) }
     }
 
@@ -332,6 +339,35 @@ class MainActivity : Activity() {
             Look.reset(this)
             renderLook(box)
         })
+    }
+
+    // ---- Nachrichten vorlesen (Bedienungshilfe) ----
+
+    private fun buildReadAloudCard(): LinearLayout {
+        val card = card()
+        card.addView(label("NACHRICHTEN VORLESEN"))
+        card.addView(body("In WhatsApp eine Nachricht gedrückt halten, dann wird sie vorgelesen. " +
+            "Nochmal halten oder etwas antippen stoppt. Der Text bleibt auf dem Handy."))
+        readState = text("", 18f, cText, bold = true)
+        card.addView(readState)
+        readLast = body("").apply { setPadding(0, dp(6), 0, 0) }
+        card.addView(readLast)
+        card.addView(button("Bedienungshilfen öffnen", cBlue, Color.rgb(6, 18, 33)) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        card.addView(body("Lässt sich der Dienst dort nicht einschalten: in den App-Infos oben rechts auf ⋮ und " +
+            "„Eingeschränkte Einstellungen zulassen“.").apply { setPadding(0, dp(14), 0, 0) })
+        card.addView(button("App-Infos öffnen", Color.rgb(38, 48, 63), cText) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        })
+        return card
+    }
+
+    private fun refreshReadAloud() {
+        val on = ReadAloudService.isOn(this)
+        readState.text = if (on) "● Eingeschaltet" else "● Ausgeschaltet"
+        readState.setTextColor(if (on) cGreen else cGrey)
+        readLast.text = ReadAloudService.lastResult(this)
     }
 
     // ---- Tipphilfe bei Sehversatz (für Einrichter, aufklappbar) ----

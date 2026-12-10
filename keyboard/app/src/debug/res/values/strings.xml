@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur auf dem Testbranch: eigener Name, damit „Henri Test“ neben dem normalen Henri erkennbar ist. -->
+<resources>
+    <string name="app_name">Henri Test</string>
+    <string name="read_aloud_name">Henri Test: Nachrichten vorlesen</string>
+</resources>

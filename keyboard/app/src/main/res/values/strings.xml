@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Henri Tastatur</string>
+    <string name="read_aloud_name">Henri: Nachrichten vorlesen</string>
+    <string name="read_aloud_description">Liest in WhatsApp die Nachricht vor, die du lange gedrückt hältst. Der Text bleibt auf dem Handy: Er wird nicht gespeichert und nicht verschickt.</string>
 </resources>

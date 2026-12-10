@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur WhatsApp, nur langes Drücken und Antippen. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeViewLongClicked|typeViewClicked"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:packageNames="com.whatsapp,com.whatsapp.w4b"
+    android:canRetrieveWindowContent="true"
+    android:isAccessibilityTool="true"
+    android:notificationTimeout="100"
+    android:description="@string/read_aloud_description"
+    android:settingsActivity="de.henri.keyboard.MainActivity" />

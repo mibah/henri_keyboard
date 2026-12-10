@@ -11,8 +11,16 @@ android {
         applicationId = "de.henri.keyboard"
         minSdk = 21
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.6"
+        versionCode = 9
+        versionName = "0.7"
+    }
+
+    // NUR AUF DEM TESTBRANCH, vor dem Merge entfernen (zusammen mit src/debug):
+    // Die Test-APK ist eine eigene App und lässt das installierte Henri unberührt.
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".test"
+        }
     }
 
     compileOptions {

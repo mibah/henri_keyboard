@@ -346,8 +346,8 @@ class TestAnsage(unittest.TestCase):
 class TestVersion(unittest.TestCase):
     def test_version(self):
         g = helpers.read("keyboard", "app", "build.gradle.kts")
-        self.assertIn('versionName = "0.6"', g)
-        self.assertIn("versionCode = 8", g)
+        self.assertIn('versionName = "0.7"', g)
+        self.assertIn("versionCode = 9", g)
 
 
 if __name__ == "__main__":
